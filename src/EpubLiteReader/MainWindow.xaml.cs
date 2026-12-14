@@ -1211,25 +1211,32 @@ public partial class MainWindow : Window
 
             case Key.PageDown:
             case Key.Right:
+                // Consume the routed event before yielding, or WebView2 can
+                // receive the same press and post a second page turn.
+                e.Handled = true;
                 await StepAsync(+1);
-                break;
+                return;
             case Key.PageUp:
             case Key.Left:
+                e.Handled = true;
                 await StepAsync(-1);
-                break;
+                return;
             // Space mirrors the in-page handler for when the toolbar, not the
             // reading pane, holds focus. Skipped while a button is focused so
             // it still activates that button instead.
             case Key.Space when !ctrl
                 && Keyboard.FocusedElement is not System.Windows.Controls.Primitives.ButtonBase:
+                e.Handled = true;
                 await StepAsync(Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) ? -1 : +1);
-                break;
+                return;
             case Key.Home:
+                e.Handled = true;
                 await GoToSpineAsync(0);
-                break;
+                return;
             case Key.End:
+                e.Handled = true;
                 await GoToSpineAsync(_doc?.SpineCount - 1 ?? 0);
-                break;
+                return;
 
             default:
                 return;

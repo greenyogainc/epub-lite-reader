@@ -21,6 +21,14 @@ public sealed class KeyboardShortcutTests
     private static KeyEventArgs Press(MainWindow w, Key key, ModifierKeys modifiers = ModifierKeys.None) =>
         UiKit.RaiseKey(w, key, modifiers);
 
+    private static async Task AssertTurn(MainWindow w, KeyEventArgs args, int expectedSpine)
+    {
+        Assert.True(args.Handled, "The shortcut must be consumed before routing continues.");
+        await StaReadingSession.PollAsync(() => w.CurrentSpine == expectedSpine, "the page turn to start");
+        await w.WhenNavIdleAsync();
+        Assert.Equal(expectedSpine, w.CurrentSpine);
+    }
+
     [UiFact]
     public void Chrome_Shortcuts_SearchPaneFullscreenAndModes()
     {
@@ -111,12 +119,8 @@ public sealed class KeyboardShortcutTests
         {
             Keyboard.ClearFocus();
 
-            async Task Turn(Key key, ModifierKeys modifiers, int expectedSpine)
-            {
-                await Handled(Press(w, key, modifiers));
-                await w.WhenNavIdleAsync();
-                Assert.Equal(expectedSpine, w.CurrentSpine);
-            }
+            Task Turn(Key key, ModifierKeys modifiers, int expectedSpine) =>
+                AssertTurn(w, Press(w, key, modifiers), expectedSpine);
 
             // The first chapter fits one page, so each of these crosses a chapter boundary.
             await Turn(Key.PageDown, ModifierKeys.None, 1);
@@ -237,9 +241,7 @@ public sealed class KeyboardShortcutTests
             Assert.Empty(w.CurrentBookState!.Bookmarks);
 
             // Page keys are not typing keys, so they still turn the page from there.
-            await Handled(UiKit.RaiseKey(w, Key.PageDown, target: w.PageBox));
-            await w.WhenNavIdleAsync();
-            Assert.Equal(1, w.CurrentSpine);
+            await AssertTurn(w, UiKit.RaiseKey(w, Key.PageDown, target: w.PageBox), 1);
         });
     }
 
@@ -265,9 +267,7 @@ public sealed class KeyboardShortcutTests
             // A click on a chapter leaves focus in the tree, and nothing can be typed there.
             await Handled(UiKit.RaiseKey(w, Key.B, target: w.ChapterTree));
             Assert.Single(w.CurrentBookState!.Bookmarks);
-            await Handled(UiKit.RaiseKey(w, Key.Space, target: w.ChapterTree));
-            await w.WhenNavIdleAsync();
-            Assert.Equal(1, w.CurrentSpine);
+            await AssertTurn(w, UiKit.RaiseKey(w, Key.Space, target: w.ChapterTree), 1);
 
             Assert.True(UiKit.RaiseKey(w, Key.F4, target: w.ChapterTree).Handled);
             Assert.False(w.IsChapterPaneVisible);

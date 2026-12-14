@@ -8,6 +8,48 @@ namespace EpubLiteReader.UiTests;
 public sealed class ReadingSessionTests
 {
     [UiFact]
+    public void ArrowKeys_AdvanceOneChapterOrSpreadPerPress()
+    {
+        var book = new TestBook { Title = "Page turns " + Guid.NewGuid().ToString("N") };
+        for (var chapter = 1; chapter <= 7; chapter++)
+            book.Chapter($"chapter{chapter}.xhtml", $"<p>Chapter {chapter}.</p>");
+
+        using var session = book.Open();
+        session.WaitUntilReady();
+        var ui = new UiDriver(session);
+        var count = session.Invoke(w => UiKit.CountNavigations(w.WebLeft));
+        void FocusBook() => ui.FocusDocument(requireDocument: true);
+
+        void Turn(string key, int expectedSpine, Action focus)
+        {
+            focus();
+            var (before, navigations) = session.Invoke(w => (w.CurrentSpine, count()));
+            ui.SendKeys(key);
+            ui.WaitUntil(s => s.NavIdle && s.Spine != before, $"page turn from spine {before}");
+            session.Run(async w =>
+            {
+                await w.WhenNavIdleAsync();
+                Assert.Equal(expectedSpine, w.CurrentSpine);
+                Assert.Equal(navigations + 1, count());
+            });
+        }
+
+        Turn("{RIGHT}", 1, FocusBook);
+        Turn("{RIGHT}", 2, ui.FocusChrome);
+        Turn("{LEFT}", 1, FocusBook);
+        Turn("{PGDN}", 2, FocusBook);
+        Turn("{PGUP}", 1, FocusBook);
+
+        session.Run(async w =>
+        {
+            w.ModeFacing.IsChecked = true;
+            await w.WhenNavIdleAsync();
+        });
+        Turn("{RIGHT}", 3, FocusBook);
+        Turn("{LEFT}", 1, ui.FocusChrome);
+    }
+
+    [UiFact]
     public void SampleBook_CoversTheReadingWindow()
     {
         using var session = StaReadingSession.Open(StaReadingSession.SampleEpub);

@@ -84,7 +84,7 @@ internal sealed class UiDriver
             throw new InvalidOperationException("SendKeys failed for " + keys + ".", error);
     }
 
-    public void FocusDocument()
+    public void FocusDocument(bool requireDocument = false)
     {
         var main = MainWindow();
         var document = main.FindFirst(
@@ -103,6 +103,9 @@ internal sealed class UiDriver
                 // The reading pane is not focusable yet; the chrome still receives shortcuts.
             }
         }
+
+        if (requireDocument)
+            throw new TimeoutException("The reading pane did not take keyboard focus.");
 
         FocusChrome();
     }

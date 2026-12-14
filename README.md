@@ -49,6 +49,10 @@ immediately — no library, no account, no distractions.
 | `Ctrl+0` | Reset text settings |
 | `B` | Add or remove bookmark |
 
+## What's new in 1.0.9
+
+- Fixed skipped chapters when pressing Left or Right Arrow once.
+
 ## What's new in 1.0.8
 
 - **Book security**: the Content-Security-Policy that stops book content running
